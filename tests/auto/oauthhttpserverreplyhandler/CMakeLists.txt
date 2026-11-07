@@ -7,9 +7,11 @@
 ## tst_oauthhttpserverreplyhandler Test:
 #####################################################################
 
+list(APPEND test_data "../shared/certs")
+
 qt_internal_add_test(tst_oauthhttpserverreplyhandler
     SOURCES
-        ../shared/webserver.h
+        ../shared/webserver.h ../shared/webserver.cpp
         tst_oauthhttpserverreplyhandler.cpp
     INCLUDE_DIRECTORIES
         ../shared
@@ -17,6 +19,7 @@ qt_internal_add_test(tst_oauthhttpserverreplyhandler
         Qt::CorePrivate
         Qt::Network
         Qt::NetworkAuth
+    TESTDATA ${test_data}
 )
 
 #### Keys ignored in scope 1:.:.:oauthhttpserverreplyhandler.pro:<TRUE>:

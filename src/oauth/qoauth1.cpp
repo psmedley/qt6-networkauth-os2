@@ -1,5 +1,6 @@
 // Copyright (C) 2017 The Qt Company Ltd.
 // SPDX-License-Identifier: LicenseRef-Qt-Commercial OR GPL-3.0-only
+// Qt-Security score:critical reason:authorization-protocol
 
 #include "qoauth1.h"
 #include "qoauth1_p.h"
@@ -150,8 +151,8 @@ QNetworkReply *QOAuth1Private::requestToken(QNetworkAccessManager::Operation ope
     QMultiMap<QString, QVariant> remainingParameters;
     appendCommonHeaders(&headers);
     for (auto it = parameters.begin(), end = parameters.end(); it != end; ++it) {
-        const auto key = it.key();
-        const auto value = it.value();
+        const auto &key = it.key();
+        const auto &value = it.value();
         if (key.startsWith(QStringLiteral("oauth_")))
             headers.insert(key, value);
         else
@@ -574,6 +575,46 @@ void QOAuth1::setSignatureMethod(QOAuth1::SignatureMethod value)
 }
 
 /*!
+    \fn void QOAuth1::signatureMethodChanged(QOAuth1::SignatureMethod method)
+
+    Emitted when the signature \a method changes.
+
+    \sa signatureMethod(), setSignatureMethod()
+*/
+
+/*!
+    \fn void QOAuth1::clientSharedSecretChanged(const QString &credential)
+
+    Emitted when the client shared secret \a credential changes.
+
+    \sa clientSharedSecret(), setClientSharedSecret(), setClientCredentials()
+*/
+
+/*!
+    \fn void QOAuth1::tokenSecretChanged(const QString &token)
+
+    Emitted when the token secret \a token changes.
+
+    \sa tokenSecret(), setTokenSecret(), setTokenCredentials()
+*/
+
+/*!
+    \fn void QOAuth1::temporaryCredentialsUrlChanged(const QUrl &url)
+
+    Emitted when the temporary credentials \a url changes.
+
+    \sa temporaryCredentialsUrl(), setTemporaryCredentialsUrl()
+*/
+
+/*!
+    \fn void QOAuth1::tokenCredentialsUrlChanged(const QUrl &url)
+
+    Emitted when the token credentials \a url changes.
+
+    \sa tokenCredentialsUrl(), setTokenCredentialsUrl()
+*/
+
+/*!
     Sends an authenticated HEAD request and returns a new
     QNetworkReply. The \a url and \a parameters are used to create
     the request.
@@ -861,8 +902,9 @@ void QOAuth1::grant()
         return;
     }
 
-    QMetaObject::Connection connection;
-    connection = connect(this, &QAbstractOAuth::statusChanged, this, [&](Status status) {
+    auto connection = std::make_shared<QMetaObject::Connection>();
+    *connection = connect(this, &QAbstractOAuth::statusChanged, this,
+                          [this, connection](Status status) {
         Q_D(QOAuth1);
 
         if (status == Status::TemporaryCredentialsReceived) {
@@ -884,7 +926,7 @@ void QOAuth1::grant()
         } else if (status == Status::NotAuthenticated) {
             // Inherit class called QAbstractOAuth::setStatus(Status::NotAuthenticated);
             setTokenCredentials(QString(), QString());
-            disconnect(connection);
+            disconnect(*connection);
         }
     });
 

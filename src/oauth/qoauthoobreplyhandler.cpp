@@ -1,9 +1,9 @@
 // Copyright (C) 2017 The Qt Company Ltd.
 // SPDX-License-Identifier: LicenseRef-Qt-Commercial OR GPL-3.0-only
+// Qt-Security score:critical reason:authorization-protocol
 
 #include "qoauthoobreplyhandler.h"
 #include "qoauthoobreplyhandler_p.h"
-#include "qabstractoauthreplyhandler_p.h"
 
 #include <QtCore/qurlquery.h>
 #include <QtCore/qjsonobject.h>
@@ -26,6 +26,9 @@ QOAuthOobReplyHandler::QOAuthOobReplyHandler(QOAuthOobReplyHandlerPrivate &d, QO
     : QAbstractOAuthReplyHandler(d, parent)
 {}
 
+QOAuthOobReplyHandler::~QOAuthOobReplyHandler()
+    = default; // must be empty until Qt 7 (was inline until Qt 6.8)
+
 QString QOAuthOobReplyHandler::callback() const
 {
     return QStringLiteral("oob");
@@ -39,10 +42,7 @@ void QOAuthOobReplyHandler::networkReplyFinished(QNetworkReply *reply)
         emit tokenRequestErrorOccurred(QAbstractOAuth::Error::NetworkError, reply->errorString());
         return;
     }
-    if (!restReply.isHttpStatusSuccess()) {
-        emit tokenRequestErrorOccurred(QAbstractOAuth::Error::ServerError, reply->errorString());
-        return;
-    }
+    const bool isHttpStatusSuccess = restReply.isHttpStatusSuccess();
     if (reply->header(QNetworkRequest::ContentTypeHeader).isNull()) {
         emit tokenRequestErrorOccurred(QAbstractOAuth::Error::ServerError,
                                        u"Empty Content-type header"_s);
@@ -82,6 +82,14 @@ void QOAuthOobReplyHandler::networkReplyFinished(QNetworkReply *reply)
     } else {
         emit tokenRequestErrorOccurred(QAbstractOAuth::Error::ServerError,
                                u"Unknown Content-type %1"_s.arg(contentType));
+        return;
+    }
+
+    // RFC 6749 section 5.2 specifies that token endpoint errors are typically
+    // returned with HTTP status 400. Let tokensReceived() handler report
+    // the error if it's an actual sever-side reported error. Otherwise error out here
+    if (!isHttpStatusSuccess && !ret.contains(u"error"_s)) {
+        emit tokenRequestErrorOccurred(QAbstractOAuth::Error::ServerError, reply->errorString());
         return;
     }
 
