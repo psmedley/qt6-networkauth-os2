@@ -26,7 +26,6 @@ qt_internal_add_module(NetworkAuth
     PRIVATE_MODULE_INTERFACE
         Qt::CorePrivate
     NO_GENERATE_CPP_EXPORTS
-    OS2_SHORT_NAME Qt6NetAu
 )
 
 qt_internal_extend_target(NetworkAuth CONDITION QT_FEATURE_urischeme_replyhandler
